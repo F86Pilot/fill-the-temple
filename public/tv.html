@@ -76,6 +76,13 @@
   #banner h2 { margin: 0; font-size: 84px; line-height: 1; text-shadow: 4px 4px 0 #9c3424; }
   #banner p { margin: 8px 0 0; font-size: 32px; font-weight: 600; }
 
+  /* ?share=1: a still of the finished temple to share with the ward. Just the scene, the totals and the banner. */
+  .share .title, .share .week, .share .intro, .share .qr, .share #offline { display: none !important; }
+  /* with the cards gone, the banner moves into their spot so the sun and the spire stay in the picture */
+  .share #banner, .share #banner.show { left: 90px; top: 150px; width: 560px; transform: rotate(-2deg); transition: none; }
+  .share #banner h2 { font-size: 104px; }
+  .share #banner p { font-size: 38px; margin-top: 16px; }
+
   @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-12px) } }
   .bob { animation: bob 5s ease-in-out infinite; }
   @keyframes sway { 0%,100% { transform: rotate(-2deg) } 50% { transform: rotate(2deg) } }
@@ -161,6 +168,13 @@
   // Below 75 the figures hit their max size and can't reach the top, so that's the smallest goal.
   const goalFor = g => Math.max(75, Math.floor(Number(g)) || 300);
   const GOAL = goalFor(params.get('goal'));
+  // Share mode holds the finished temple still for a screenshot: no cards, no new arrivals, the banner stays down.
+  const SHARE = params.has('share');
+  if (SHARE) {
+    document.body.classList.add('share');
+    document.querySelector('#banner p').textContent = 'Thank you, everyone!';
+    document.getElementById('banner').classList.add('show');
+  }
   // Tuned for a Raspberry Pi 4. Any motion inside the scene SVG costs it a full redraw, so between moments the scene
   // holds still (the decorations move on their own compositor layers), idle waves are rare, and it animates at 30fps.
 
@@ -821,7 +835,7 @@
   function showBanner() {
     const b = document.getElementById('banner');
     b.classList.add('show');
-    setTimeout(() => b.classList.remove('show'), 12000);
+    if (!SHARE) setTimeout(() => b.classList.remove('show'), 12000);
   }
   function celebrate() {
     filled = true;
@@ -1026,7 +1040,7 @@
         return location.replace('?' + params);
       }
       if (msg.focus) renderWeek(msg.focus);
-      if (msg.type === 'submit') submit(msg.counts);
+      if (msg.type === 'submit' && !SHARE) submit(msg.counts);
       reconcile(msg.totals);
     };
     ws.onclose = () => {
@@ -1041,6 +1055,7 @@
   // Keys 1-5 send one of each type, 0 a random submission, 9 a big batch (local only, nothing is saved).
   // Auto-demo runs when the file is opened directly; ?demo=1 turns it on, ?demo=0 off.
   addEventListener('keydown', e => {
+    if (SHARE) return;
     const i = Number(e.key);
     if (i >= 1 && i <= 5) submit({ [ORDER[i - 1]]: 1 });
     if (e.key === '0') randomSubmit();
@@ -1055,7 +1070,7 @@
     }
     submit(entry);
   }
-  if ((params.get('demo') ?? (LIVE ? '0' : '1')) !== '0') {
+  if (!SHARE && (params.get('demo') ?? (LIVE ? '0' : '1')) !== '0') {
     const loop = () => { randomSubmit(); setTimeout(loop, 5000 + Math.random() * 5000); };
     setTimeout(loop, 800);
   }
